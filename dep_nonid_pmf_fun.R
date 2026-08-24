@@ -57,7 +57,7 @@ dep_nonid_pmf <- function(n, m, rho, rep, theta_vec, theta_0){
 
 # parallel version
 
-dep_nonid_pmf_parallel <- function(n, m, rho, rep, theta_vec, theta_0){   
+dep_nonid_pmf_parallel <- function(n, m, rho, rep, theta_vec, theta_0, progress=T){   
   
   # Set-up from Boland et al (1989) 'Modelling dependence in simple and indirect majority systems',
   # where we have a leading classifier with classifications Y_0, and then the m classifiers with 
@@ -82,7 +82,7 @@ dep_nonid_pmf_parallel <- function(n, m, rho, rep, theta_vec, theta_0){
     min_fail = min(x_fail)
     
     return(min_fail)
-  }, .progress=T, .options= furrr::furrr_options(seed=T))
+  }, .progress=progress, .options= furrr::furrr_options(seed=T))
   
   # Not very elegant with the for-loop, but that's ok for now
   Xmin_fail = numeric(rep)
