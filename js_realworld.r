@@ -1,5 +1,3 @@
-library(dplyr)
-
 source("js_estimator.r")
 
 # --- Data Loading ---
@@ -27,7 +25,10 @@ for (name in names(datasets)) {
   res_mean <- js_estimator(theta_vec, mean(theta_vec))
   
   cat(sprintf("\n--- Dataset: %s ---\n", name))
-  cat(sprintf("Original: Mean=%.4f, Var=%.4f\n", mean(theta_vec), var(theta_vec)))
-  cat(sprintf("Shrink to Zero: Mean=%.4f, Var=%.4f\n", mean(res_zero), var(res_zero)))
-  cat(sprintf("Shrink to Mean: Mean=%.4f, Var=%.4f\n", mean(res_mean), var(res_mean)))
+  cat(sprintf("Original: Mean=%.4f, Var=%.4f, Max=%.4f\n", 
+              mean(theta_vec), var(theta_vec), max(theta_vec)))
+  cat(sprintf("Shrink to Zero: Mean=%.4f, Var=%.4f, Max=%.4f\n", 
+              mean(res_zero), var(res_zero), max(res_zero)))
+  cat(sprintf("Shrink to Mean: Mean=%.4f, Var=%.4f, Max=%.4f\n", 
+              mean(res_mean), var(res_mean), max(res_mean)))
 }
