@@ -18,7 +18,9 @@ library(latex2exp)  # mathematical notation
 library(future)     # parallelisation
 library(furrr)
 
-future::plan("multisession", workers=6) # let's engage 6 out of 8 cores
+source("js_estimator.r")
+
+future::plan("multisession", workers=26) # let's engage 6 out of 8 cores
 
 ###############################################################################
 ############################ Estimating $\theta_{SOTA}$ #############################
@@ -43,7 +45,7 @@ source("dep_nonid_pmf_fun.R") # for the function 'dep_nonid_pmf' - simulated pmf
 
 # Figure settings - these might need to be adjusted manually
 kslim = c(0.88, 0.92)
-whylim = c(0,120)
+whylim = c(0,200)
 kslab = TeX(r'($\theta$)')
 whylab = "m"
 
@@ -65,7 +67,7 @@ if (casava) {
   c = 5
   maintitle = 'cassava'
 } else {
-  comb_data <- readRDS('/Users/kajsam/Documents/Obesity Webscrape/Obesity_kaggle_leadboard_data.RDS')
+  comb_data <- readRDS("Obesity_kaggle_leadboard_data.RDS")
   c = 7
   maintitle = 'obesity'
 }
@@ -115,27 +117,27 @@ if (shrink){
   # maximum kaggle theta. 
   # search is done with lower B and rep, and intermediate numbers are not accurate
 
-  shrink_point = 1/c
-  # for expected value:
-  weight <- 0.9941 # parameter adjusted until E(theta_sota) = max_theta_hat. 
-  # 0.99  -> 0.90847
-  # 0.9925-> 0.91034
-  # 0.9935-> 0.91109
-  # 0.994 -> 0.91146
-  # 0.9942-> 0.91161
-  # 0.9945-> 0.91183
-  # 0.995 -> 0.91220 
+  #shrink_point = 1/c
+  ## for expected value:
+  #weight <- 0.9941 # parameter adjusted until E(theta_sota) = max_theta_hat. 
+  ## 0.99  -> 0.90847
+  ## 0.9925-> 0.91034
+  ## 0.9935-> 0.91109
+  ## 0.994 -> 0.91146
+  ## 0.9942-> 0.91161
+  ## 0.9945-> 0.91183
+  ## 0.995 -> 0.91220 
 
-  # for upper CI:
-  # weight <- 0.9896 # parameter adjusted until upper CI = max_theta_hat. 
-  # 0.99  -> 0.91179
-  # 0.9896-> 0.91150 
-  # 0.9895-> 0.91142
-  # 0.9875-> 0.90996
-  # 0.9885-> 0.91069
-  # 0.985 -> 0.90811
+  ## for upper CI:
+  ## weight <- 0.9896 # parameter adjusted until upper CI = max_theta_hat. 
+  ## 0.99  -> 0.91179
+  ## 0.9896-> 0.91150 
+  ## 0.9895-> 0.91142
+  ## 0.9875-> 0.90996
+  ## 0.9885-> 0.91069
+  ## 0.985 -> 0.90811
 
-  # max_theta_hat = 0.91157 # the aim
+  ## max_theta_hat = 0.91157 # the aim
 
   theta_shrunk <- weight*theta_obs + (1-weight)*shrink_point
 
@@ -173,7 +175,7 @@ if (shrink){
 }
 
 rep = 1000# 0 # 10 000 number of repetitions. high number gives low variation. 
-B = 50 #1000 # number of parameter samples. high number gives stable error estimation
+B = 1000 #1000 # number of parameter samples. high number gives stable error estimation
 
 if (B < 50){
   samp_x = matrix(nrow = B, ncol = rep) # keep for illustration
@@ -386,24 +388,30 @@ col = transgrey, border = transgrey, axes=F)
 
 if (shrink==T){
   
+  # this number 0.8957 found in shrink_simulations.R
+  theta_shrunk <- js_estimator(theta_obs, 0.9045)
+  theta_SOTA <- max(theta_shrunk)
+
   ##################### obesity_shrunk_for_expect ##################################
   new_png("obesity_shrunk_for_expect.png", n_figures=2)
+  whylim = c(0,400)
 
   mars <- par()$mar
   mars[1] <- mars[1] + .5
   par(mar=mars)
   transgrey <- rgb(.6,.6,.6,.4)
 
-  hist(theta_obs[theta_obs>kslim[1]], breaks=breks, freq = T,
+  hist(theta_obs, breaks=3000, freq = T,
        main = '', xlab = '',  ylab = '', xlim = kslim, ylim = whylim, 
        col = transgrey, border = transgrey, axes=F)
   
   
   #hist(theta_obs[(theta_obs>kslim[1])&(theta_obs<=theta_SOTA)], breaks=breks[breks<=theta_SOTA], freq = T,
   #     main = "", xlab = "", ylab = "", xlim = kslim, ylim = whylim, col = "gray20", border = "gray20")
-  par(new = T)
+
   
-  hist(theta_shrunk[theta_shrunk>kslim[1]], breaks=breks, freq = T,
+  par(new = T)
+  hist(theta_shrunk, breaks=1000, freq = T,
        main = '', xlab = "", ylab = "", xlim = kslim, ylim = whylim, 
        col = "gray20", border = "gray20", axes=F)
   
@@ -430,13 +438,14 @@ if (shrink==T){
   
   # Sampling from the shrunk data, once to show a histogram
   
-  theta_vec = sample(x=shrunk_dat, size=m, replace=TRUE) # sample from shrunk kaggle observations
+  theta_vec = sample(x=theta_shrunk, size=m, replace=TRUE) # sample from shrunk kaggle observations
   
   # minimum number of wrong classifications among all classifiers, vectors of length rep
   tic()
-  rep = 10000
+  rep = 1000
   X = dep_nonid_pmf(n, m, rho, rep, theta_vec, theta_0 = theta_0) 
   toc()
+
   
   new_png("obesity_shrunk_for_expect_realisation.png", n_figures=2)
 
@@ -445,18 +454,19 @@ if (shrink==T){
   par(mar=mars)
   transgrey <- rgb(.6,.6,.6,.4)
 
-  hist(theta_obs[theta_obs>kslim[1]], breaks=breks, freq = T,
+  hist(theta_obs, breaks=3000, freq = T,
        main = '', xlab = '',  ylab = '', xlim = kslim, ylim = whylim, 
        col = transgrey, border = transgrey, axes=F)
 
   # one realisation 
   par(new = T)
   theta_real = (n-X$x_fail)/n
-  hist(theta_real[theta_real>kslim[1]], breaks=breks, xlim = kslim, ylim = whylim, freq = T,
+  hist(theta_real, breaks=500, xlim = kslim, ylim = whylim, freq = T,
        main = '', xlab = '', ylab = '', col="gray20", border = "gray20", axes=F)
   
+  ci <- quantile(1 - X$min_fail/n, prob=c(.025, .975))
   par(new = T) # plot the confidence interval
-  plot(c((n-mean_lowerCI)/n, (n-mean_upperCI)/n), c( -1,-1), "l", lwd = 2, 
+  plot(ci, c( -1,-1), "l", lwd = 2, 
        col = "red", xlim = kslim, ylim = whylim, ylab = '', xlab = '', axes=F)
 #   par(new=TRUE) 
 #   plot(c((n-mean_lowerCI)/n, (n-mean_lowerCI)/n), c(-4,2),"l", lwd = 2, 
@@ -466,6 +476,7 @@ if (shrink==T){
 #        col="red", xlab = '', ylab = '', xlim = kslim, ylim = whylim, axes=F)
   
   par(new=TRUE) # dottet vertical line for expected value
+  E_SOTA = X$min_fail # The expected value
   plot(c((n-mean(E_SOTA))/n,(n-mean(E_SOTA))/n), c(0,max(whylim)),"l", lty = 5, col="red", xlab = '', ylab = '', 
        xlim = kslim, ylim = whylim, axes=F)
   

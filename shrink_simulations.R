@@ -1,6 +1,7 @@
 source("Parameters_PublicCompetition.R")
 source("dep_nonid_pmf_fun.R") # for this function
 source("js_emax.r")
+source("emax.r")
 
 simulate_independent_identical <- function(th=theta_SOTA) {
   list(X=replicate(m, rbinom(1, n, th)/n), th_max=th)
@@ -24,18 +25,25 @@ simulate_nonindependent_nonidentical <- function(theta_max=theta_SOTA,
   list(X=X, th_max=max(theta_vec))
 }
 
-future::plan("multisession", workers=25)
+future::plan("multisession", workers=28)
 
 estimator_battery <- function(generator) {
   gen <- generator()
   dt <- gen$X
   thmx <- gen$th_max
-  shr <- shrink_estimator(dt)
-  est <- shr["mx"]
-  wt <- shr["wt"]
+
+  shr_js <- js_shrink_estimator(dt,n,m)
+  est_js <- shr_js["mx"]
+  wt_js <- shr_js["wt"]
+
+  shr_h <- shrink_estimator(dt,n,m)
+  est_h <- shr_h["mx"]
+  wt_h <- shr_h["wt"]
   c(
-    shr=est,
-    wt=wt,
+    shr_js=est_js,
+    wt_js=wt_js,
+    shr_h=est_h,
+    wt_h=wt_h,
     zero=max(js_estimator(dt,0)),
     mean=max(js_estimator(dt, mean(dt))),
     nclass=max(js_estimator(dt, 0.5)),
@@ -44,15 +52,18 @@ estimator_battery <- function(generator) {
   )
 }
 
-B <- 1000
+B <- 500
 sims <- replicate(B, estimator_battery(simulate_independent_identical))
 save(sims, file="shrink_indep_identical.rda")
+print("1/4")
 
 sims <- replicate(B, estimator_battery(simulate_independent_nonidentical))
 save(sims, file="shrink_indep_nonidentical.rda")
+print("2/4")
 
 sims <- replicate(B, estimator_battery(simulate_nonindependent_identical))
 save(sims, file="shrink_nonindep_identical.rda")
+print("3/4")
 
 sims <- replicate(B, estimator_battery(simulate_nonindependent_nonidentical))
 save(sims, file="shrink_nonindep_nonidentical.rda")

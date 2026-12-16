@@ -1,6 +1,7 @@
 source("plotting_params.R")
 source("auc_functions.R")
 source("Parameters_PublicCompetition.R")
+source("js_estimator.r")
 
 load("exp_auc_09491.rda")
 load("melanoma_private.rda")
@@ -21,8 +22,13 @@ ci_max <- quantile(mxx, prob=c(.05/2, 1- .05/2))
 ci_single <- auc_ci(max(melanoma_scores), conf_level=.95, true_size=ntr,
                     false_size=nfa, n_sim=10000)
 
-weight <- 0.8890625
-truncated <- weight*melanoma_scores + (1-weight)*0.5
+#truncated <- weight*melanoma_scores + (1-weight)*0.5
+truncated <- js_estimator(melanoma_scores, 0.7172)
+
+sims <- replicate(1000, max(sim_competition(sample(truncated, replace=T), ntr, nfa)))
+
+ci_max <- quantile(sims, p=c(0.025, .975))
+
 
 set.seed(2024-05-15)
 boots <- sample(truncated, length(truncated), replace=T)
@@ -31,7 +37,7 @@ realization <- sim_competition(boots, ntr, nfa)
 
 breaks <- hist(melanoma_scores, nclass=200)$breaks
 xl=c(.6, 1)
-yl=c(-1,31)
+yl=c(-1,40)
 
 # new_png("auc_truncated_boot.png", n_figures=2)
 # hist(melanoma_scores, nclass=200, prob=T, xlab="AUC",
