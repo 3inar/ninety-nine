@@ -149,6 +149,8 @@ subfigure for `bias_sd_thetamin_rho`\
 
 ## Real world examples
 
+The datasets for these examples are contained in the `data/` directory.
+
 ### Estimating $\theta_{SOTA}$
 
 #### Multi-Class Prediction of Obesity Risk
